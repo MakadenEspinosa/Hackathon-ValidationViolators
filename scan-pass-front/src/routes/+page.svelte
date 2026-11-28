@@ -1,2 +1,11 @@
-<h1>Welcome to SvelteKit</h1>
-<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
+<script>
+    import Login from "#lib/Login.svelte";
+
+</script>
+
+<h1>Welcome to Scan-Pass</h1>
+<Login />
+
+<style>
+
+</style>
