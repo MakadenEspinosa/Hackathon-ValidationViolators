@@ -1,6 +1,9 @@
 Fast api
 pip install fastapi uvicorn
-uvicorn main:app --reload
+py -m uvicorn api:app --reload
 
  MongoDb
  py -m pip install pymongo
+ 
+ Python pyserial
+ py -m pip install pyserial requests
