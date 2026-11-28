@@ -4,9 +4,9 @@ const API_URL_BASE = "http://localhost:8000";
 
 export async function getUserScans(email: string): Promise<Day[]> {
     try {
-        let resp = await fetch(`${API_URL_BASE}/users/${email}`);
+        let resp = await fetch(`${API_URL_BASE}/entries?email=${email}`);
 
-        if (resp.ok) {
+        if (!resp.ok) {
             return [];
         }
 
