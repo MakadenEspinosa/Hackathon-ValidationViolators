@@ -1,5 +1,7 @@
 Fast api
 pip install fastapi uvicorn
+
+To run:
 py -m uvicorn api:app --reload
 
  MongoDb
