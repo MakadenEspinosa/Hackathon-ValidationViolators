@@ -1,8 +1,6 @@
 from datetime import datetime, timezone
 import re
 
-from bson import ObjectId
-from bson.errors import InvalidId
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from pymongo import AsyncMongoClient
@@ -29,13 +27,10 @@ async def findUser(
     if not user_id and not email:
         return None
 
-    query: dict[str, str | ObjectId | None ] = {}
+    query: dict[str, str | None] = {}
 
     if user_id:
-        try:
-            query = {"_id": ObjectId(user_id)}
-        except InvalidId:
-            return None
+        query = {"_id": user_id}
     else:
         query = {"email": email}
 
@@ -80,10 +75,13 @@ async def create_user(user: dict):
 @app.post("/attendance/scan")
 async def record_attendance(scan: CardScan):
     uid = "".join(scan.uid.split()).upper()
-    if not re.fullmatch(r"[0-9A-F]+", uid):
-        raise HTTPException(status_code=400, detail="UID must contain only hexadecimal characters")
+    if not re.fullmatch(r"([0-9A-F]{2})+", uid):
+        raise HTTPException(status_code=400, detail="UID must be an even number of hexadecimal characters")
 
-    user = await users_collection.find_one({"cardUid": uid}, {"_id": 1})
+    # User _id is stored as space-separated byte pairs, e.g. "2A E5 91 4F"
+    card_uid = " ".join(uid[i:i + 2] for i in range(0, len(uid), 2))
+
+    user = await users_collection.find_one({"_id": card_uid}, {"_id": 1})
     if user is None:
         raise HTTPException(status_code=404, detail="No user is registered for this card")
 
