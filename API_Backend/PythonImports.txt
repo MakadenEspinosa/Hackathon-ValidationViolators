@@ -1,0 +1,6 @@
+Fast api
+pip install fastapi uvicorn
+uvicorn main:app --reload
+
+ MongoDb
+ py -m pip install pymongo
