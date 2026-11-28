@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 import re
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from pymongo import AsyncMongoClient
 from typing import Any
@@ -16,6 +17,18 @@ app = FastAPI()
 
 CLASS_NAME = "class example"
 CLASS_ID = "class-example"
+
+ORIGINS = [
+    'http://localhost:5173'
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 class CardScan(BaseModel):

@@ -4,6 +4,16 @@ export interface Attendance {
     scanTime: Date,
 }
 
+export interface RawAttendanceRecord {
+    _id?: string;
+    id?: string;
+    userId?: string;
+    className?: string;
+    classId: string;
+    date: string; // e.g. "2026-11-24"
+    time: string; // e.g. "09:02:14"
+}
+
 export interface Day {
     date: Date,
     classes: Attendance[],
@@ -107,7 +117,41 @@ export function ToDays(aList: Attendance[]): Day[] {
     return days;
 }
 
-export function JsonToAttendance(json: any): Attendance[] {
-    // TODO - convert response object to Attendance objects
-    return []
+function parseLocalDateTime(dateStr: string, timeStr: string): Date {
+    const normalizedTime = timeStr.trim() || "00:00:00";
+    // Omitting "Z" parses in local time, keeping scanTime aligned with ToDays' local getFullYear/Month/Date checks
+    const parsed = new Date(`${dateStr.trim()}T${normalizedTime}`);
+    if (Number.isNaN(parsed.getTime())) {
+        throw new Error(`Invalid date/time: "${dateStr}" "${timeStr}"`);
+    }
+    return parsed;
+}
+
+export function JsonToAttendance(json: unknown): Attendance[] {
+    const records: unknown = typeof json === "string" ? JSON.parse(json) : json;
+
+    if (!Array.isArray(records)) {
+        throw new TypeError("Expected an array of attendance records or a JSON array string");
+    }
+
+    return records.map((item, index) => {
+        if (typeof item !== "object" || item === null) {
+            throw new TypeError(`Expected object at index ${index}`);
+        }
+
+        const record = item as Partial<RawAttendanceRecord>;
+
+        if (typeof record.classId !== "string" || record.classId.length === 0) {
+            throw new Error(`Missing or invalid classId at index ${index}`);
+        }
+        if (typeof record.date !== "string" || typeof record.time !== "string") {
+            throw new Error(`Missing or invalid date/time at index ${index}`);
+        }
+
+        return {
+            classID: record.classId,
+            className: typeof record.className === "string" ? record.className : undefined,
+            scanTime: parseLocalDateTime(record.date, record.time),
+        };
+    });
 }
