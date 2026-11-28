@@ -1,11 +1,5 @@
-Fast api
-pip install fastapi uvicorn
+Install the backend and listener dependencies:
+python -m pip install -r requirements.txt
 
-To run:
-py -m uvicorn api:app --reload
-
- MongoDb
- py -m pip install pymongo
- 
- Python pyserial
- py -m pip install pyserial requests
+See README.md for Windows PowerShell setup, Arduino card registration,
+endpoint testing, and database verification.

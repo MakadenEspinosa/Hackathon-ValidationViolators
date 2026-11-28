@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 
 import requests
@@ -17,7 +18,7 @@ def main() -> int:
 
     try:
         with serial.Serial(port, baud_rate, timeout=1) as arduino:
-            print(f"Listening on {port} at {baud_rate} baud.")
+            print(f"Listening on {port} at {baud_rate} baud. Posting to {api_url}", flush=True)
 
             while True:
                 line = arduino.readline()
@@ -32,8 +33,11 @@ def main() -> int:
 
                 if uid.lower().startswith("card uid:"):
                     uid = uid.split(":", maxsplit=1)[1]
-                uid = "".join(uid.split()).lower()
+                uid = "".join(uid.split()).upper()
                 if not uid:
+                    continue
+                if not re.fullmatch(r"[0-9A-F]+", uid):
+                    print(f"Ignoring non-UID serial message: {line!r}", flush=True)
                     continue
 
                 try:
@@ -43,13 +47,25 @@ def main() -> int:
                         timeout=5,
                     )
                     response.raise_for_status()
-                    print(f"Sent UID: {uid}")
+                    print(f"Recorded UID: {uid} - {response.text}", flush=True)
                 except RequestException as error:
-                    print(f"Failed to send UID: {error}", file=sys.stderr)
+                    detail = (
+                        f" Response: {error.response.text}"
+                        if error.response is not None
+                        else ""
+                    )
+                    print(
+                        f"Failed to record UID {uid}: {error}.{detail}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
 
     except SerialException as error:
         print(f"Could not read from the Arduino serial port: {error}", file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("Listener stopped.", flush=True)
+        return 0
 
 
 if __name__ == "__main__":

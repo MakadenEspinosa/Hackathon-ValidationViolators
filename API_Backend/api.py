@@ -105,7 +105,11 @@ async def record_attendance(scan: CardScan):
     await entries_collection.insert_one(entry)
 
     # Convert datetime to ISO string for JSON serialization in the response
-    response_entry = {**entry, "scanTime": now.isoformat()}
+    response_entry = {
+        **entry,
+        "_id": str(entry["_id"]),
+        "scanTime": now.isoformat(),
+    }
     return {"message": "Attendance recorded", "entry": response_entry}
 
 
