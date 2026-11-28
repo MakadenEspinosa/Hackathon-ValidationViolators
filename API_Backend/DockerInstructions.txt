@@ -1,0 +1,27 @@
+With Docker Desktop running, run these commands from `API_Backend`:
+
+powershell
+docker build -t hackathon-mongo .
+docker run -d --name hackathon-mongo -p 127.0.0.1:27018:27017 -v hackathon-mongo-data:/data/db hackathon-mongo
+
+
+Connect your backend to `mongodb://localhost:27018`. The named volume keeps
+database data when the container is removed. This local development instance
+has no authentication; do not expose it publicly.
+
+Port 27018 avoids conflicting with a local MongoDB instance on port 27017.
+If a failed run left a container named hackathon-mongo in Created state,
+remove that unstarted container with `docker rm hackathon-mongo` before retrying.
+This does not remove the named data volume.
+
+Verify MongoDB is ready:
+
+powershell
+docker exec hackathon-mongo mongosh --quiet --eval "db.adminCommand({ ping: 1 })"
+
+
+Stop and restart the existing container:
+
+powershell
+docker stop hackathon-mongo
+docker start hackathon-mongo
