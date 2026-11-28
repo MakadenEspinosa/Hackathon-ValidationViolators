@@ -11,6 +11,7 @@ from typing import Any
 client: AsyncMongoClient = AsyncMongoClient("mongodb://localhost:27017")
 db = client["studentAttendance"]
 users_collection = db["users"]
+entries_collection = db["entries"]
 
 app = FastAPI()
 
@@ -114,12 +115,21 @@ async def get_entries_for_user(
     if not user_id and not email:
         raise HTTPException(status_code=400, detail="Provide user_id or email")
 
-
     user = await findUser(
         user_id=user_id,
         email=email
     )
 
-    #get the user's id
-    # find entries from that
+    if user == None:
+        return []
+
+    id = user.get("_id")
+
+    if id == None:
+        raise HTTPException(status_code=422, detail="User is missing id")
+
+    query = {"userId": id}
+    scans = entries_collection.find(query)
+
+    return scans
 
