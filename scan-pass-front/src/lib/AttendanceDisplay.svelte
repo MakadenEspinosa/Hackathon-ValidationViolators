@@ -10,7 +10,7 @@
 {#await dayInfo}
     Loading...
 {:then days} 
-    {#if !days}
+    {#if days.length == 0}
         No data to display
     {:else}
         {#each days as d}
