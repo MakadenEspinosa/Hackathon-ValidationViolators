@@ -5,10 +5,12 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from pymongo import AsyncMongoClient
 from typing import Any
+from uuid import uuid4
 
 client: AsyncMongoClient = AsyncMongoClient("mongodb://localhost:27017")
 db = client["studentAttendance"]
 users_collection = db["users"]
+entries_collection = db["entries"]
 
 app = FastAPI()
 
@@ -75,33 +77,36 @@ async def create_user(user: dict):
 @app.post("/attendance/scan")
 async def record_attendance(scan: CardScan):
     uid = "".join(scan.uid.split()).upper()
-    if not re.fullmatch(r"([0-9A-F]{2})+", uid):
-        raise HTTPException(status_code=400, detail="UID must be an even number of hexadecimal characters")
+    if not re.fullmatch(r"[0-9A-F]+", uid):
+        raise HTTPException(
+            status_code=400,
+            detail="UID must contain only hexadecimal characters",
+        )
 
-    # User _id is stored as space-separated byte pairs, e.g. "2A E5 91 4F"
-    card_uid = " ".join(uid[i:i + 2] for i in range(0, len(uid), 2))
-
-    user = await users_collection.find_one({"_id": card_uid}, {"_id": 1})
+    # Adjust the filter if card UIDs are stored in a separate mapping collection
+    user = await users_collection.find_one({"_id": uid}, {"_id": 1})
     if user is None:
-        raise HTTPException(status_code=404, detail="No user is registered for this card")
+        raise HTTPException(
+            status_code=404,
+            detail="No user is registered for this card",
+        )
 
+    user_id = str(user["_id"])
     now = datetime.now(timezone.utc)
-    attendance = {
-        "userId": str(user["_id"]),
-        "className": CLASS_NAME,
+
+    entry = {
+        "id": str(uuid4()),
+        "userId": user_id,
         "classId": CLASS_ID,
-        "date": now.date().isoformat(),
-        "time": now.strftime("%H:%M:%S"),
+        "className": CLASS_NAME,
+        "scanTime": now,
     }
 
-    result = await users_collection.update_one(
-        {"_id": user["_id"]},
-        {"$push": {"attendance": attendance}},
-    )
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="User not found")
+    await entries_collection.insert_one(entry)
 
-    return {"message": "Attendance recorded", "attendance": attendance}
+    # Convert datetime to ISO string for JSON serialization in the response
+    response_entry = {**entry, "scanTime": now.isoformat()}
+    return {"message": "Attendance recorded", "entry": response_entry}
 
 
 @app.get("/entries")
@@ -112,12 +117,21 @@ async def get_entries_for_user(
     if not user_id and not email:
         raise HTTPException(status_code=400, detail="Provide user_id or email")
 
-
     user = await findUser(
         user_id=user_id,
         email=email
     )
 
-    #get the user's id
-    # find entries from that
+    if user == None:
+        return []
+
+    id = user.get("_id")
+
+    if id == None:
+        raise HTTPException(status_code=422, detail="User is missing id")
+
+    query = {"userId": id}
+    scans = entries_collection.find(query)
+
+    return scans
 
