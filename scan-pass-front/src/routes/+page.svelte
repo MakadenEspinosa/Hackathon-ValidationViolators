@@ -3,7 +3,7 @@
 
 </script>
 
-<h1>Welcome to Scan-Pass</h1>
+<h1 id="main-title">Welcome to Scan-Pass</h1>
 <Login />
 
 <style>
