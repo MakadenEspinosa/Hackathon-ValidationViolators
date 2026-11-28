@@ -7,7 +7,7 @@ from pymongo import AsyncMongoClient
 from typing import Any
 from uuid import uuid4
 
-client: AsyncMongoClient = AsyncMongoClient("mongodb://localhost:27017")
+client: AsyncMongoClient = AsyncMongoClient("mongodb://localhost:27018")
 db = client["studentAttendance"]
 users_collection = db["users"]
 entries_collection = db["entries"]
@@ -131,7 +131,11 @@ async def get_entries_for_user(
         raise HTTPException(status_code=422, detail="User is missing id")
 
     query = {"userId": id}
-    scans = entries_collection.find(query)
+    cursor = entries_collection.find(query)
+    scans = await cursor.to_list()
 
-    return scans
+    return [
+        {**scan, "_id": str(scan["_id"])} if "_id" in scan else scan
+        for scan in scans
+    ]
 
