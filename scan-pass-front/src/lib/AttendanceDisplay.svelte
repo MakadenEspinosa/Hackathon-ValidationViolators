@@ -4,11 +4,6 @@
 
     const email = $derived(page.url.searchParams.get('email'));
     const dayInfo = $derived(email ? getUserScans(email) : []);
-
-    // Class name/id
-    // Time scanned in
-    // Presence recorded
-
 </script>
 
 <main>

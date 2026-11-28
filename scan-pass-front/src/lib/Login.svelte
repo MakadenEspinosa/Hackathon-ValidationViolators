@@ -47,6 +47,6 @@
 
 <style>
     .error-message {
-        color: red;
+        color: var(--danger);
     }
 </style>

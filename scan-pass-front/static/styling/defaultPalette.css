@@ -1,0 +1,42 @@
+:root {
+    color-scheme: dark;
+    --surface: #1e1e21;
+    --surface-2: #26262a;
+    --bg: #303035;
+    --overlay: rgba(0, 0, 0, 0.55);
+    --border: #202024;
+    --border-strong: #414148;
+    --text: #ededef;
+    --accent: #f78f44;
+    --accent-hover: #ff9f5c;
+    --accent-text: #f9a368;
+    --accent-soft: rgba(247, 143, 68, 0.12);
+    --accent-soft-strong: rgba(247, 143, 68, 0.22);
+    --accent-ring: rgba(247, 143, 68, 0.45);
+    --on-accent: #1b1007;
+    --success: #4ade80;
+    --danger: #f87171;
+    --default-font: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif
+}
+
+body {
+    background-color: var(--bg);
+}
+
+p, h1 {
+    color: var(--text);
+    font-family: var(--default-font);
+}
+
+a {
+    display: inline-block;
+    text-decoration: wavy;
+    color: var(--accent-text);
+    background-color: var(--border);
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+}
+
+a:hover {
+    background-color: var(--border-strong);
+}
