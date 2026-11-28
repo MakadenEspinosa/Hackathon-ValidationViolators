@@ -2,7 +2,7 @@ import os
 import sys
 
 import requests
-import serial
+import serial # type: ignore
 from requests.exceptions import RequestException
 from serial import SerialException
 

@@ -6,8 +6,9 @@ from bson.errors import InvalidId
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from pymongo import AsyncMongoClient
+from typing import Any
 
-client = AsyncMongoClient("mongodb://localhost:27017")
+client: AsyncMongoClient = AsyncMongoClient("mongodb://localhost:27017")
 db = client["studentAttendance"]
 users_collection = db["users"]
 
@@ -19,6 +20,31 @@ CLASS_ID = "class-example"
 
 class CardScan(BaseModel):
     uid: str
+
+
+async def findUser(
+    user_id: str | None,
+    email: str | None
+) -> dict[str, Any] | None:
+    if not user_id and not email:
+        return None
+
+    query: dict[str, str | ObjectId | None ] = {}
+
+    if user_id:
+        try:
+            query = {"_id": ObjectId(user_id)}
+        except InvalidId:
+            return None
+    else:
+        query = {"email": email}
+
+    user: dict[str, Any] | None = await users_collection.find_one(query)
+    if user is None:
+        return user
+
+    user["_id"] = str(user["_id"])
+    return user
 
 
 @app.get("/up")
@@ -34,19 +60,13 @@ async def get_user(
     if not user_id and not email:
         raise HTTPException(status_code=400, detail="Provide user_id or email")
 
-    if user_id:
-        try:
-            query = {"_id": ObjectId(user_id)}
-        except InvalidId:
-            raise HTTPException(status_code=400, detail="Invalid user_id format")
-    else:
-        query = {"email": email}
+    user = await findUser(
+        user_id=user_id,
+        email=email,
+    )
 
-    user = await users_collection.find_one(query)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    user["_id"] = str(user["_id"])
+    if user == None:
+        raise HTTPException(404, detail="User not found")
     return user
 
 
@@ -84,3 +104,22 @@ async def record_attendance(scan: CardScan):
         raise HTTPException(status_code=404, detail="User not found")
 
     return {"message": "Attendance recorded", "attendance": attendance}
+
+
+@app.get("/entries")
+async def get_entries_for_user(
+    user_id: str | None = Query(default=None),
+    email: str | None = Query(default=None),
+):
+    if not user_id and not email:
+        raise HTTPException(status_code=400, detail="Provide user_id or email")
+
+
+    user = await findUser(
+        user_id=user_id,
+        email=email
+    )
+
+    #get the user's id
+    # find entries from that
+
